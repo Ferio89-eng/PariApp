@@ -1,0 +1,6 @@
+{
+  "name": "Fondo Famiglia — Conguaglio Spese",
+  "description": "Applicazione web mobile-first per registrare e conguagliare le spese condivise della coppia per il figlio o la figlia, con conto economico e stato patrimoniale mensili.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
