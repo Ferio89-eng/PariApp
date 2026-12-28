@@ -4,6 +4,7 @@
 @source "./App.tsx";
 @source "./main.tsx";
 @source "./components/BilancioView.tsx";
+@source "./components/GuidaView.tsx";
 @source "./components/LoginView.tsx";
 @source "./components/MigrationNotice.tsx";
 @source "./components/MonthSelector.tsx";

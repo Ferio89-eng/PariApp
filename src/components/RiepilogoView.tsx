@@ -33,6 +33,7 @@ export function RiepilogoView({
   const [dataVersamento, setDataVersamento] = useState(todayIso());
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [confirmUndo, setConfirmUndo] = useState(false);
+  const [undoError, setUndoError] = useState<string | null>(null);
 
   const [editingRiserva, setEditingRiserva] = useState(false);
   const [riservaInput, setRiservaInput] = useState('');
@@ -58,8 +59,13 @@ export function RiepilogoView({
   }
 
   async function handleConfirmUndo() {
-    await onAnnullaVersato();
-    setConfirmUndo(false);
+    setUndoError(null);
+    try {
+      await onAnnullaVersato();
+      setConfirmUndo(false);
+    } catch (err) {
+      setUndoError(err instanceof Error ? err.message : 'Impossibile annullare il versamento.');
+    }
   }
 
   function startEditRiserva() {
@@ -172,7 +178,10 @@ export function RiepilogoView({
                     <button
                       type="button"
                       disabled={busyAction}
-                      onClick={() => setConfirmUndo(true)}
+                      onClick={() => {
+                        setUndoError(null);
+                        setConfirmUndo(true);
+                      }}
                       className="min-h-[44px] px-4 rounded-xl border border-slate-300 dark:border-slate-700 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 dark:focus-visible:ring-teal-400 cursor-pointer disabled:opacity-60"
                     >
                       <RotateCcw className="w-4 h-4" aria-hidden="true" />
@@ -201,6 +210,11 @@ export function RiepilogoView({
                       No
                     </button>
                   </div>
+                )}
+                {undoError && (
+                  <p role="alert" className="text-xs text-rose-700 dark:text-rose-400 leading-snug">
+                    {undoError}
+                  </p>
                 )}
               </div>
             ) : !showDatePicker ? (

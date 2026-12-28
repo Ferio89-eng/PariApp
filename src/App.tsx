@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import {
+  BookOpen,
   ListOrdered,
   LogOut,
   Plus,
@@ -39,6 +40,7 @@ import { MigrationNotice } from './components/MigrationNotice';
 import { RiepilogoView } from './components/RiepilogoView';
 import { MovimentiView } from './components/MovimentiView';
 import { BilancioView } from './components/BilancioView';
+import { GuidaView } from './components/GuidaView';
 import { MovimentoSheet } from './components/MovimentoSheet';
 import { ThemeToggle } from './components/ThemeToggle';
 
@@ -273,7 +275,9 @@ export default function App() {
       setSituazione(updated);
       showToast('Versamento annullato.');
     } catch (err) {
-      showToast(translateError(err, 'Impossibile annullare il versamento.').message, 'err');
+      const appErr = translateError(err, 'Impossibile annullare il versamento.');
+      showToast(appErr.message, 'err');
+      throw appErr;
     } finally {
       setBusyAction(false);
     }
@@ -373,6 +377,7 @@ export default function App() {
                 { id: 'riepilogo', label: 'Riepilogo' },
                 { id: 'movimenti', label: 'Movimenti' },
                 { id: 'bilancio', label: 'Bilancio' },
+                { id: 'guida', label: 'Guida' },
               ] as Array<{ id: ActiveTab; label: string }>
             ).map((item) => {
               const active = activeTab === item.id;
@@ -425,10 +430,20 @@ export default function App() {
       {/* Contenuto principale */}
       <main className="flex-1 mx-auto w-full max-w-5xl px-4 sm:px-6 lg:px-8 py-5 sm:py-7 pb-24 lg:pb-12 space-y-6">
         {/* Toolbar contestuale: mese, fondo attivo e utente/esci desktop */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <MonthSelector selectedMonth={selectedMonth} onChange={setSelectedMonth} />
+        <div
+          className={`flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+            activeTab === 'guida' && fondi.length <= 1 ? 'max-lg:hidden' : ''
+          }`}
+        >
+          {activeTab !== 'guida' && (
+            <MonthSelector selectedMonth={selectedMonth} onChange={setSelectedMonth} />
+          )}
 
-          <div className="flex flex-wrap items-center gap-3 text-sm">
+          <div
+            className={`flex flex-wrap items-center gap-3 text-sm sm:ml-auto ${
+              fondi.length > 1 ? '' : 'max-lg:hidden'
+            }`}
+          >
             {fondi.length > 1 ? (
               <div className="flex items-center gap-2">
                 <label htmlFor="fondo-select" className="text-xs text-slate-500 dark:text-slate-400">
@@ -449,7 +464,7 @@ export default function App() {
               </div>
             ) : (
               activeFondo && (
-                <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+                <p className="hidden lg:block text-xs sm:text-sm text-slate-500 dark:text-slate-400">
                   <span>{activeFondo.nome}</span>
                   {currentMember && (
                     <>
@@ -502,7 +517,7 @@ export default function App() {
         )}
 
         {/* Avviso migrazioni mancanti */}
-        {migrationError && activeTab !== 'movimenti' && (
+        {migrationError && activeTab !== 'movimenti' && activeTab !== 'guida' && (
           <MigrationNotice message={migrationError} onRetry={() => void loadMonthData()} />
         )}
 
@@ -551,6 +566,8 @@ export default function App() {
                 Nessun dato di bilancio disponibile per questo mese.
               </div>
             )}
+
+            {activeTab === 'guida' && <GuidaView />}
           </>
         )}
       </main>
@@ -560,7 +577,7 @@ export default function App() {
         aria-label="Navigazione inferiore"
         className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 pb-safe"
       >
-        <div className="grid grid-cols-4 h-14 items-center">
+        <div className="grid grid-cols-5 h-14 items-center">
           <button
             type="button"
             onClick={() => setActiveTab('riepilogo')}
@@ -601,6 +618,20 @@ export default function App() {
           >
             <Scale className="w-5 h-5" aria-hidden="true" />
             <span>Bilancio</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab('guida')}
+            aria-current={activeTab === 'guida' ? 'page' : undefined}
+            className={`min-h-[48px] flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-teal-600 ${
+              activeTab === 'guida'
+                ? 'text-teal-700 dark:text-teal-400'
+                : 'text-slate-500 dark:text-slate-400'
+            }`}
+          >
+            <BookOpen className="w-5 h-5" aria-hidden="true" />
+            <span>Guida</span>
           </button>
 
           <button

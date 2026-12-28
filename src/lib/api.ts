@@ -33,7 +33,7 @@ export function translateError(err: unknown, fallback: string): AppError {
 
   if (isMissingDbObject(code, msg)) {
     return new AppError(
-      'Le viste e le funzioni SQL di calcolo non sono ancora presenti su Supabase. Esegui in ordine i file 000, 001, 002, 003 e 004 nella cartella supabase/migrations dall\'SQL Editor del tuo progetto.',
+      'Le viste e le funzioni SQL di calcolo non sono ancora presenti su Supabase. Esegui in ordine i file 000, 001, 002, 003, 004 e 005 nella cartella supabase/migrations dall\'SQL Editor del tuo progetto.',
       { isMigrationMissing: true, code }
     );
   }
@@ -73,6 +73,9 @@ export function translateError(err: unknown, fallback: string): AppError {
   }
   if (code === '22P02') {
     return new AppError('Formato dati non valido. Controlla data e importo inseriti.', { code });
+  }
+  if (code === 'P0001' && msg.trim()) {
+    return new AppError(msg.trim(), { code });
   }
 
   return new AppError(fallback, { code });

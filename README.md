@@ -16,7 +16,9 @@ Web app statica mobile-first in italiano per registrare e conguagliare le spese 
    - `002_funzioni_chiusura_e_mesi.sql`
    - `003_indici_e_vincoli.sql`
    - `004_apri_mese.sql`
+   - `005_eventi_versamento.sql`
    Il file `004_apri_mese.sql` va eseguito sul database: crea `apri_mese` e `confronta_riserva_mese`. Non ricalcola le chiusure già salvate.
+   Il file `005_eventi_versamento.sql` crea la tabella eventi dei versamenti e aggiorna segna e annulla del conguaglio.
 2. Copia `config.example.js` in `src/config.js` (oppure imposta le variabili d'ambiente `VITE_SUPABASE_URL` e `VITE_SUPABASE_PUBLISHABLE_KEY` in fase di build).
 
 ## Sviluppo locale

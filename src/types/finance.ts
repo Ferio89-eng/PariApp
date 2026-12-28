@@ -104,4 +104,4 @@ export interface SituazioneMese {
   dettaglio_persone: DettaglioPersona[];
 }
 
-export type ActiveTab = 'riepilogo' | 'movimenti' | 'bilancio';
+export type ActiveTab = 'riepilogo' | 'movimenti' | 'bilancio' | 'guida';
