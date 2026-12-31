@@ -1,3 +1,18 @@
+import type { ReactNode } from 'react';
+
+function Esempio({ children }: { children: ReactNode }) {
+  return (
+    <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/50 px-4 py-3 space-y-1.5">
+      <p className="text-xs font-semibold uppercase tracking-wide text-teal-800 dark:text-teal-300">
+        Esempio
+      </p>
+      <div className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed space-y-1.5">
+        {children}
+      </div>
+    </div>
+  );
+}
+
 export function GuidaView() {
   return (
     <div className="space-y-6">
@@ -31,6 +46,15 @@ export function GuidaView() {
           </li>
           <li>In Bilancio controlli conto economico e stato patrimoniale dello stesso mese.</li>
         </ol>
+        <Esempio>
+          <p>
+            Scegli gennaio come mese di competenza. In Movimenti registri una spesa di 80,01 €,
+            pagata dalla prima persona supponiamo il 3 gennaio. In Riepilogo leggi che la seconda
+            persona deve versare 37,50 € alla prima, compreso il riporto del mese precedente.
+            Quando il pagamento è fatto, lo segni come versato con la data del versamento,
+            supponiamo il 5 febbraio. In Bilancio controlli i prospetti di gennaio.
+          </p>
+        </Esempio>
       </section>
 
       <section className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 space-y-4">
@@ -59,10 +83,24 @@ export function GuidaView() {
             </dd>
           </div>
         </dl>
+        <Esempio>
+          <p>
+            La spesa di 80,01 € riduce il fondo cassa di 80,01 € ed entra nella divisione a metà.
+            L&apos;entrata di 10,00 € aumenta il fondo cassa di 10,00 € e toglie 10,00 € dalla spesa
+            da dividere. Il contributo di 15,00 € aumenta il fondo cassa di 15,00 € e lascia
+            invariata la quota da dividere.
+          </p>
+        </Esempio>
         <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
           La data è il giorno in cui è avvenuto il movimento. Il mese di competenza dice a quale
           mese appartiene il calcolo, anche se la data cade in un altro mese.
         </p>
+        <Esempio>
+          <p>
+            Una spesa pagata il 2 febbraio, con mese di competenza gennaio, entra nel calcolo di
+            gennaio e non in quello di febbraio.
+          </p>
+        </Esempio>
       </section>
 
       <section className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 space-y-4">
@@ -77,12 +115,28 @@ export function GuidaView() {
           <p className="font-mono text-slate-900 dark:text-slate-100 tabular-nums">
             Spesa netta da dividere = spese − entrate
           </p>
+          <Esempio>
+            <p>
+              Spese = 80,01 € + 20,00 € = 100,01 €. Entrate = 10,00 €. Spesa netta da dividere =
+              100,01 € − 10,00 € = 90,01 €.
+            </p>
+          </Esempio>
           <p>
-            I contributi restano fuori da questa divisione. Poi la spesa netta si divide tra le due
-            persone. La quota della prima persona si arrotonda al centesimo; la quota della seconda
-            è ciò che resta, così le due quote sommate coincidono sempre con la spesa netta e non
-            si perde né si crea un centesimo.
+            L&apos;entrata è un incasso personale e si sottrae dalle spese. Il contributo è un
+            versamento di appianamento verso il fondo: aumenta il
+            fondo cassa e lascia invariata la spesa da dividere. I contributi restano fuori dalla
+            divisione della spesa netta, che si divide tra le due persone. La quota della prima
+            persona si arrotonda al centesimo; la quota della seconda è ciò che resta, così le due
+            quote sommate coincidono sempre con la spesa netta e non si perde né si crea un
+            centesimo.
           </p>
+          <Esempio>
+            <p>
+              Il contributo di 15,00 € non entra nei 90,01 €. La metà di 90,01 € è 45,005 €, che
+              si arrotonda a 45,01 €: questa è la quota della prima persona. La quota della seconda
+              è 90,01 € − 45,01 € = 45,00 €. Le due quote sommate fanno di nuovo 90,01 €.
+            </p>
+          </Esempio>
           <p>
             Per ciascuna persona si calcola quanto ha messo di suo: spese pagate meno entrate
             incassate. I contributi non entrano in questo netto.
@@ -90,8 +144,16 @@ export function GuidaView() {
           <p className="font-mono text-slate-900 dark:text-slate-100 tabular-nums">
             Netto della persona = spese pagate − entrate incassate
           </p>
+          <Esempio>
+            <p>
+              Netto della prima persona = 80,01 € − 10,00 € = 70,01 €. Netto della seconda = 20,00
+              € − 0,00 € = 20,00 €. Il contributo di 15,00 € non aumenta il netto della seconda
+              persona.
+            </p>
+          </Esempio>
           <p>
-            Il saldo del mese è la differenza tra quel netto e la quota dovuta. Chi ha un saldo
+            Il saldo del mese è la differenza tra quel netto (spese proprie meno entrate proprie) e
+            la quota dovuta. Chi ha un saldo
             positivo ha anticipato più della propria quota; chi ha un saldo negativo deve
             recuperare. I due saldi sono uguali e opposti: uno deve versare all&apos;altro
             esattamente quell&apos;importo.
@@ -99,6 +161,12 @@ export function GuidaView() {
           <p className="font-mono text-slate-900 dark:text-slate-100 tabular-nums">
             Saldo del mese = netto − quota
           </p>
+          <Esempio>
+            <p>
+              Saldo della prima persona = 70,01 € − 45,01 € = 25,00 €. Saldo della seconda = 20,00
+              € − 45,00 € = −25,00 €. La seconda persona deve versare 25,00 € alla prima.
+            </p>
+          </Esempio>
         </div>
       </section>
 
@@ -114,20 +182,49 @@ export function GuidaView() {
           <p className="font-mono text-slate-900 dark:text-slate-100 tabular-nums">
             Conguaglio da versare = saldo del mese + riporto
           </p>
+          <Esempio>
+            <p>
+              Il mese precedente non è versato e la seconda persona doveva ancora versare 12,50 €
+              alla prima: il riporto è 12,50 €. Conguaglio da versare = 25,00 € + 12,50 € = 37,50
+              €. La seconda persona versa 37,50 € alla prima.
+            </p>
+          </Esempio>
           <p>
-            Se il mese precedente risulta versato, il riporto è zero e resta solo il saldo del mese
+            Se il mese precedente risulta conguagliato, il riporto è zero e resta solo il saldo del mese
             corrente. Se il conguaglio è zero, le due persone sono in pari.
           </p>
+          <Esempio>
+            <p>
+              Se il mese precedente è già versato, il riporto è 0,00 € e il conguaglio resta 25,00
+              €. Se anche il saldo del mese è 0,00 €, il conguaglio è 0,00 € e le due persone sono
+              in pari.
+            </p>
+          </Esempio>
           <p>
-            Segna come versato registra la data del pagamento. Da quel momento il conguaglio di
+            Segna come versato registra la data del pagamento del conguaglio. Da quel momento il conguaglio di
             quel mese non si riporta più al mese dopo, e la riserva iniziale del mese successivo
             diventa il fondo cassa del mese appena chiuso.
           </p>
+          <Esempio>
+            <p>
+              Con fondo cassa di gennaio pari a 124,99 €, dopo Segna come versato la riserva
+              iniziale di febbraio diventa 124,99 €. I 37,50 € di gennaio non si riportano più a
+              febbraio.
+            </p>
+          </Esempio>
           <p>
-            Annulla versamento toglie quella data e ripristina la riserva che il mese successivo
-            aveva prima del versamento. Se il mese successivo è già stato versato, l&apos;annullo
+            Annulla versamento ripristina la riserva che il mese successivo aveva prima del
+            versamento. Se il mese successivo è già stato versato, l&apos;annullo
             si ferma: prima va annullato il versamento del mese successivo.
           </p>
+          <Esempio>
+            <p>
+              Prima del versamento di gennaio, febbraio aveva una riserva di 100,00 €. Il
+              versamento l&apos;ha portata a 124,99 €. Annulla versamento riporta la riserva di
+              febbraio a 100,00 €. Se febbraio è già versato, l&apos;annullo di gennaio si ferma
+              finché non annulli anche febbraio.
+            </p>
+          </Esempio>
         </div>
       </section>
 
@@ -141,15 +238,34 @@ export function GuidaView() {
             imposta a mano. Nei mesi successivi, all&apos;apertura, parte dal fondo cassa del mese
             precedente.
           </p>
+          <Esempio>
+            <p>
+              Nel primo mese imposti a mano una riserva iniziale di 200,00 €. Se a fine mese il
+              fondo cassa è 124,99 €, il mese dopo si apre con riserva iniziale 124,99 €.
+            </p>
+          </Esempio>
           <p className="font-mono text-slate-900 dark:text-slate-100 tabular-nums">
-            Fondo cassa = riserva iniziale + entrate + contributi − spese
+            Fondo cassa = riserva iniziale + somma delle entrate personali + contributi verso il fondo − somma delle spese personali
           </p>
+          <Esempio>
+            <p>
+              Fondo cassa = 200,00 € + 10,00 € + 15,00 € − 100,01 € = 124,99 €.
+            </p>
+          </Esempio>
           <p>
             La riserva di un mese già aperto resta quella salvata, anche se poi cambiano i
             movimenti del mese prima. Se il valore salvato non coincide più con il fondo cassa del
             mese precedente, il Riepilogo lo segnala. Ricalcola riserva aggiorna quel valore solo
             dopo una conferma. Modifica permette di correggere la riserva a mano.
           </p>
+          <Esempio>
+            <p>
+              Febbraio è già aperto con riserva salvata di 100,00 €. Poi il fondo cassa di gennaio
+              diventa 124,99 €. Il Riepilogo segnala la differenza. Ricalcola riserva porta la
+              riserva di febbraio a 124,99 €. Con Modifica puoi invece impostare, per esempio,
+              110,00 €.
+            </p>
+          </Esempio>
         </div>
       </section>
 
@@ -162,12 +278,24 @@ export function GuidaView() {
           <p className="font-mono text-slate-900 dark:text-slate-100 tabular-nums">
             Ricavi = entrate + contributi
           </p>
+          <Esempio>
+            <p>Ricavi = 10,00 € + 15,00 € = 25,00 €.</p>
+          </Esempio>
           <p className="font-mono text-slate-900 dark:text-slate-100 tabular-nums">
             Costi = spese
           </p>
+          <Esempio>
+            <p>Costi = 100,01 €.</p>
+          </Esempio>
           <p className="font-mono text-slate-900 dark:text-slate-100 tabular-nums">
             Utile netto = ricavi − costi
           </p>
+          <Esempio>
+            <p>
+              Utile netto = 25,00 € − 100,01 € = −75,01 €. Il mese ha prodotto una perdita di 75,01
+              €.
+            </p>
+          </Esempio>
           <p>
             Lo stato patrimoniale mette a confronto ciò che il fondo ha e ciò che deve, più la
             riserva e l&apos;utile.
@@ -175,14 +303,32 @@ export function GuidaView() {
           <p className="font-mono text-slate-900 dark:text-slate-100 tabular-nums">
             Attività = fondo cassa + credito verso l&apos;altro membro
           </p>
+          <Esempio>
+            <p>
+              Il credito verso l&apos;altro membro è 37,50 €, lo stesso importo del conguaglio.
+              Attività = 124,99 € + 37,50 € = 162,49 €.
+            </p>
+          </Esempio>
           <p className="font-mono text-slate-900 dark:text-slate-100 tabular-nums">
             Passività e netto = debito verso l&apos;altro membro + riserva iniziale + utile netto
           </p>
+          <Esempio>
+            <p>
+              Il debito verso l&apos;altro membro è 37,50 €. Passività e netto = 37,50 € + 200,00 €
+              + (−75,01 €) = 162,49 €.
+            </p>
+          </Esempio>
           <p>
             Il credito e il debito hanno lo stesso importo del conguaglio: sono i due lati dello
             stesso saldo tra le due persone. Se attività e passività più netto coincidono, il
             bilancio è in pareggio.
           </p>
+          <Esempio>
+            <p>
+              Credito e debito sono entrambi 37,50 €. Attività 162,49 € e passività più netto
+              162,49 € coincidono: il bilancio è in pareggio.
+            </p>
+          </Esempio>
         </div>
       </section>
     </div>
