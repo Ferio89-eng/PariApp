@@ -67,10 +67,43 @@ export interface StatoPatrimoniale {
   quadra: boolean;
 }
 
+export interface Versamento {
+  id: string;
+  data: string;
+  mese: string;
+  importo: number;
+  da: string;
+  a: string;
+  da_nome: string;
+  a_nome: string;
+}
+
+export interface PropostaVersamento {
+  da: string | null;
+  a: string | null;
+  da_nome: string | null;
+  a_nome: string | null;
+  mese: string | null;
+  importo: number;
+  residuo: number;
+}
+
+export interface VersamentoInput {
+  fondo_id: string;
+  data: string;
+  mese: string;
+  importo: number;
+  da: string;
+  a: string;
+}
+
 export interface SituazioneMese {
   fondo_id: string;
   mese: string;
   is_primo_mese: boolean;
+  conguaglio_dal: string | null;
+  conguaglio_attivo: boolean;
+  mese_prima_avvio: boolean;
   totale_spese: number;
   totale_entrate: number;
   totale_contributi: number;
@@ -86,6 +119,13 @@ export interface SituazioneMese {
   delta_mese_creditore_nome: string | null;
   conguaglio_totale_m1: number;
   conguaglio_totale_importo: number;
+  residuo_m1: number;
+  residuo_importo: number;
+  residuo_fine_mese: number;
+  versato_finora: number;
+  dovuto_mese: number;
+  resta: number;
+  in_pari: boolean;
   debitore_user_id: string | null;
   debitore_nome: string | null;
   creditore_user_id: string | null;
@@ -97,10 +137,10 @@ export interface SituazioneMese {
   fondo_cassa: number;
   conto_economico: ContoEconomico;
   stato_patrimoniale: StatoPatrimoniale;
-  versato_il: string | null;
   chiusura_esiste: boolean;
   mese_precedente: string | null;
-  versato_il_precedente: string | null;
+  versamenti: Versamento[];
+  proposta: PropostaVersamento;
   dettaglio_persone: DettaglioPersona[];
 }
 

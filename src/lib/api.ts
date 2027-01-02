@@ -1,4 +1,11 @@
-import type { Fondo, Membro, Movimento, MovimentoInput, SituazioneMese } from '../types/finance';
+import type {
+  Fondo,
+  Membro,
+  Movimento,
+  MovimentoInput,
+  SituazioneMese,
+  VersamentoInput,
+} from '../types/finance';
 import { supabase } from './supabase';
 
 export class AppError extends Error {
@@ -33,7 +40,7 @@ export function translateError(err: unknown, fallback: string): AppError {
 
   if (isMissingDbObject(code, msg)) {
     return new AppError(
-      'Le viste e le funzioni SQL di calcolo non sono ancora presenti su Supabase. Esegui in ordine i file 000, 001, 002, 003, 004 e 005 nella cartella supabase/migrations dall\'SQL Editor del tuo progetto.',
+      'Le viste e le funzioni SQL di calcolo non sono ancora presenti su Supabase. Esegui in ordine i file 000, 001, 002, 003, 004, 005, 006, 007 e 008 nella cartella supabase/migrations dall\'SQL Editor del tuo progetto.',
       { isMigrationMissing: true, code }
     );
   }
@@ -109,9 +116,11 @@ export async function fetchMembri(fondoId: string): Promise<Membro[]> {
     .from('membri')
     .select('fondo_id, user_id, nome')
     .eq('fondo_id', fondoId)
-    .order('user_id', { ascending: true });
+    .order('nome', { ascending: true });
   if (error) throw translateError(error, 'Impossibile caricare i membri del fondo.');
-  return (data ?? []) as Membro[];
+  return ((data ?? []) as Membro[]).sort((a, b) =>
+    a.nome.localeCompare(b.nome, 'it', { sensitivity: 'base' })
+  );
 }
 
 export async function fetchMovimentiMese(fondoId: string, meseIso: string): Promise<Movimento[]> {
@@ -198,6 +207,9 @@ function normalizeSituazione(raw: Record<string, unknown>): SituazioneMese {
     fondo_id: String(raw.fondo_id ?? ''),
     mese: String(raw.mese ?? ''),
     is_primo_mese: Boolean(raw.is_primo_mese),
+    conguaglio_dal: raw.conguaglio_dal ? String(raw.conguaglio_dal) : null,
+    conguaglio_attivo: Boolean(raw.conguaglio_attivo),
+    mese_prima_avvio: Boolean(raw.mese_prima_avvio),
     totale_spese: num(raw.totale_spese),
     totale_entrate: num(raw.totale_entrate),
     totale_contributi: num(raw.totale_contributi),
@@ -213,6 +225,13 @@ function normalizeSituazione(raw: Record<string, unknown>): SituazioneMese {
     delta_mese_creditore_nome: raw.delta_mese_creditore_nome ? String(raw.delta_mese_creditore_nome) : null,
     conguaglio_totale_m1: num(raw.conguaglio_totale_m1),
     conguaglio_totale_importo: num(raw.conguaglio_totale_importo),
+    residuo_m1: num(raw.residuo_m1),
+    residuo_importo: num(raw.residuo_importo),
+    residuo_fine_mese: num(raw.residuo_fine_mese),
+    versato_finora: num(raw.versato_finora),
+    dovuto_mese: num(raw.dovuto_mese),
+    resta: num(raw.resta),
+    in_pari: Boolean(raw.in_pari),
     debitore_user_id: raw.debitore_user_id ? String(raw.debitore_user_id) : null,
     debitore_nome: raw.debitore_nome ? String(raw.debitore_nome) : null,
     creditore_user_id: raw.creditore_user_id ? String(raw.creditore_user_id) : null,
@@ -243,10 +262,35 @@ function normalizeSituazione(raw: Record<string, unknown>): SituazioneMese {
       totale_passivita_e_netto: num(sp.totale_passivita_e_netto),
       quadra: Boolean(sp.quadra),
     },
-    versato_il: raw.versato_il ? String(raw.versato_il) : null,
     chiusura_esiste: Boolean(raw.chiusura_esiste),
     mese_precedente: raw.mese_precedente ? String(raw.mese_precedente) : null,
-    versato_il_precedente: raw.versato_il_precedente ? String(raw.versato_il_precedente) : null,
+    versamenti: Array.isArray(raw.versamenti)
+      ? raw.versamenti.map((item) => {
+          const v = item as Record<string, unknown>;
+          return {
+            id: String(v.id ?? ''),
+            data: String(v.data ?? ''),
+            mese: String(v.mese ?? ''),
+            importo: num(v.importo),
+            da: String(v.da ?? ''),
+            a: String(v.a ?? ''),
+            da_nome: String(v.da_nome ?? ''),
+            a_nome: String(v.a_nome ?? ''),
+          };
+        })
+      : [],
+    proposta: (() => {
+      const p = (raw.proposta ?? {}) as Record<string, unknown>;
+      return {
+        da: p.da ? String(p.da) : null,
+        a: p.a ? String(p.a) : null,
+        da_nome: p.da_nome ? String(p.da_nome) : null,
+        a_nome: p.a_nome ? String(p.a_nome) : null,
+        mese: p.mese ? String(p.mese) : null,
+        importo: num(p.importo),
+        residuo: num(p.residuo),
+      };
+    })(),
     dettaglio_persone: dettaglio,
   };
 }
@@ -286,27 +330,46 @@ export async function fetchSituazioneMese(fondoId: string, meseIso: string): Pro
   };
 }
 
-export async function segnaVersato(
-  fondoId: string,
-  meseIso: string,
-  dataVersamento: string
-): Promise<SituazioneMese> {
-  const { data, error } = await supabase.rpc('segna_conguaglio_versato', {
-    p_fondo_id: fondoId,
-    p_mese: meseIso,
-    p_data_versamento: dataVersamento,
+export async function registraVersamento(input: VersamentoInput): Promise<void> {
+  const { error } = await supabase.rpc('registra_versamento', {
+    p_fondo_id: input.fondo_id,
+    p_data: input.data,
+    p_mese: input.mese,
+    p_importo: input.importo,
+    p_da: input.da,
+    p_a: input.a,
   });
-  if (error) throw translateError(error, 'Impossibile segnare il conguaglio come versato.');
-  return normalizeSituazione((data ?? {}) as Record<string, unknown>);
+  if (error) throw translateError(error, 'Impossibile registrare il versamento.');
 }
 
-export async function annullaVersato(fondoId: string, meseIso: string): Promise<SituazioneMese> {
-  const { data, error } = await supabase.rpc('annulla_conguaglio_versato', {
+export async function eliminaVersamento(id: string): Promise<void> {
+  const { error } = await supabase.rpc('elimina_versamento', {
+    p_versamento_id: id,
+  });
+  if (error) throw translateError(error, 'Impossibile eliminare il versamento.');
+}
+
+export async function meseImputazioneDefault(
+  fondoId: string,
+  da: string,
+  meseVista: string
+): Promise<string | null> {
+  const { data, error } = await supabase.rpc('mese_imputazione_default', {
+    p_fondo_id: fondoId,
+    p_da: da,
+    p_mese_vista: meseVista,
+  });
+  if (error) throw translateError(error, 'Impossibile proporre il mese di imputazione.');
+  return data ? String(data) : null;
+}
+
+export async function residuoOggi(fondoId: string, meseIso: string): Promise<number> {
+  const { data, error } = await supabase.rpc('residuo_oggi', {
     p_fondo_id: fondoId,
     p_mese: meseIso,
   });
-  if (error) throw translateError(error, 'Impossibile annullare il versamento del conguaglio.');
-  return normalizeSituazione((data ?? {}) as Record<string, unknown>);
+  if (error) throw translateError(error, 'Impossibile leggere il residuo del mese.');
+  return Number(data ?? 0);
 }
 
 export async function impostaRiservaIniziale(

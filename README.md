@@ -17,8 +17,14 @@ Web app statica mobile-first in italiano per registrare e conguagliare le spese 
    - `003_indici_e_vincoli.sql`
    - `004_apri_mese.sql`
    - `005_eventi_versamento.sql`
+   - `006_riserva_versamento_e_ordine.sql`
+   - `007_conguaglio_dal_e_versamenti.sql`
+   - `008_calcolo_residuo_e_versamenti.sql`
    Il file `004_apri_mese.sql` va eseguito sul database: crea `apri_mese` e `confronta_riserva_mese`. Non ricalcola le chiusure già salvate.
    Il file `005_eventi_versamento.sql` crea la tabella eventi dei versamenti e aggiorna segna e annulla del conguaglio.
+   Il file `006_riserva_versamento_e_ordine.sql` separa il versamento dalla riserva e ordina i membri per nome. Non modifica le riserve già salvate.
+   Il file `007_conguaglio_dal_e_versamenti.sql` aggiunge la data di avvio del conguaglio e la tabella dei versamenti. Ricostruisce il versamento di settembre senza toccare movimenti e chiusure.
+   Il file `008_calcolo_residuo_e_versamenti.sql` calcola residuo, riporto e credito di bilancio dai versamenti. Non legge e non scrive `versato_il`.
 2. Copia `config.example.js` in `src/config.js` (oppure imposta le variabili d'ambiente `VITE_SUPABASE_URL` e `VITE_SUPABASE_PUBLISHABLE_KEY` in fase di build).
 
 ## Sviluppo locale

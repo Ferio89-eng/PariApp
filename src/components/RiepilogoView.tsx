@@ -1,20 +1,25 @@
-import { useState, type FormEvent } from 'react';
-import { CheckCircle2, RotateCcw, Plus } from 'lucide-react';
-import type { SituazioneMese } from '../types/finance';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { CheckCircle2, Plus, Trash2 } from 'lucide-react';
+import type { Membro, SituazioneMese, VersamentoInput } from '../types/finance';
+import { meseImputazioneDefault, residuoOggi } from '../lib/api';
 import {
   formatCurrency,
   formatSignedCurrency,
   formatDateIT,
   formatMonthLabel,
   formatAmountInput,
+  parsePositiveAmount,
   parseSignedAmount,
+  shiftMonth,
   todayIso,
+  currentMonthIso,
 } from '../lib/format';
 
 interface RiepilogoViewProps {
   situazione: SituazioneMese;
-  onSegnaVersato: (dataVersamento: string) => Promise<void>;
-  onAnnullaVersato: () => Promise<void>;
+  membri: Membro[];
+  onRegistraVersamento: (input: Omit<VersamentoInput, 'fondo_id'>) => Promise<void>;
+  onEliminaVersamento: (id: string) => Promise<void>;
   onImpostaRiserva: (riserva: number) => Promise<void>;
   onOpenNewMovimento: () => void;
   onGoToMovimenti: () => void;
@@ -23,17 +28,22 @@ interface RiepilogoViewProps {
 
 export function RiepilogoView({
   situazione,
-  onSegnaVersato,
-  onAnnullaVersato,
+  membri,
+  onRegistraVersamento,
+  onEliminaVersamento,
   onImpostaRiserva,
   onOpenNewMovimento,
   onGoToMovimenti,
   busyAction,
 }: RiepilogoViewProps) {
+  const proposta = situazione.proposta;
   const [dataVersamento, setDataVersamento] = useState(todayIso());
-  const [showDatePicker, setShowDatePicker] = useState(false);
-  const [confirmUndo, setConfirmUndo] = useState(false);
-  const [undoError, setUndoError] = useState<string | null>(null);
+  const [importoVersamento, setImportoVersamento] = useState('');
+  const [daId, setDaId] = useState(proposta.da ?? '');
+  const [aId, setAId] = useState(proposta.a ?? '');
+  const [meseImputazione, setMeseImputazione] = useState(proposta.mese ?? situazione.mese);
+  const [erroreVersamento, setErroreVersamento] = useState<string | null>(null);
+  const [eliminaId, setEliminaId] = useState<string | null>(null);
 
   const [editingRiserva, setEditingRiserva] = useState(false);
   const [riservaInput, setRiservaInput] = useState('');
@@ -41,30 +51,104 @@ export function RiepilogoView({
   const [confirmRicalcola, setConfirmRicalcola] = useState(false);
 
   const hasConguaglio =
-    situazione.conguaglio_totale_importo > 0 &&
+    situazione.conguaglio_attivo &&
+    situazione.residuo_importo > 0 &&
     Boolean(situazione.debitore_nome) &&
     Boolean(situazione.creditore_nome);
 
   const hasRiporto =
+    situazione.conguaglio_attivo &&
     situazione.riporto_importo > 0 &&
-    Boolean(situazione.mese_precedente) &&
-    !situazione.versato_il_precedente;
+    Boolean(situazione.mese_precedente);
 
   const hasContributi = situazione.totale_contributi > 0;
 
-  async function handleConfirmVersato(e: FormEvent) {
-    e.preventDefault();
-    await onSegnaVersato(dataVersamento || todayIso());
-    setShowDatePicker(false);
+  const mesiImputazione = useMemo(() => {
+    const inizio = situazione.conguaglio_dal ?? situazione.mese;
+    let fine = currentMonthIso();
+    if (situazione.mese > fine) fine = situazione.mese;
+    if (meseImputazione > fine) fine = meseImputazione;
+    const mesi: string[] = [];
+    let cursore = inizio <= meseImputazione ? inizio : meseImputazione;
+    while (cursore <= fine) {
+      mesi.push(cursore);
+      cursore = shiftMonth(cursore, 1);
+    }
+    return mesi;
+  }, [situazione.conguaglio_dal, situazione.mese, meseImputazione]);
+
+  useEffect(() => {
+    setDaId(situazione.proposta.da ?? '');
+    setAId(situazione.proposta.a ?? '');
+    setMeseImputazione(situazione.proposta.mese ?? situazione.mese);
+    setImportoVersamento(
+      situazione.proposta.importo > 0 ? formatAmountInput(situazione.proposta.importo) : ''
+    );
+    setDataVersamento(todayIso());
+    setErroreVersamento(null);
+    setEliminaId(null);
+  }, [situazione.mese, situazione.proposta.da, situazione.proposta.mese, situazione.residuo_m1]);
+
+  async function aggiornaImputazione(nuovoDa: string) {
+    setDaId(nuovoDa);
+    const altro = membri.find((m) => m.user_id !== nuovoDa);
+    setAId(altro?.user_id ?? '');
+    try {
+      const mese = await meseImputazioneDefault(situazione.fondo_id, nuovoDa, situazione.mese);
+      if (mese) {
+        setMeseImputazione(mese);
+        const residuo = await residuoOggi(situazione.fondo_id, mese);
+        setImportoVersamento(formatAmountInput(Math.abs(residuo)));
+      }
+    } catch (err) {
+      setErroreVersamento(err instanceof Error ? err.message : 'Impossibile proporre il mese.');
+    }
   }
 
-  async function handleConfirmUndo() {
-    setUndoError(null);
+  async function handleVersaTutto() {
+    setErroreVersamento(null);
+    const mese = meseImputazione || situazione.proposta.mese || situazione.mese;
     try {
-      await onAnnullaVersato();
-      setConfirmUndo(false);
+      const residuo = await residuoOggi(situazione.fondo_id, mese);
+      setImportoVersamento(formatAmountInput(Math.abs(residuo)));
+      setDataVersamento(todayIso());
     } catch (err) {
-      setUndoError(err instanceof Error ? err.message : 'Impossibile annullare il versamento.');
+      setErroreVersamento(err instanceof Error ? err.message : 'Impossibile leggere il residuo.');
+    }
+  }
+
+  async function handleRegistra(e: FormEvent) {
+    e.preventDefault();
+    setErroreVersamento(null);
+    const parsed = parsePositiveAmount(importoVersamento);
+    if (parsed.error || parsed.value === null) {
+      setErroreVersamento(parsed.error ?? 'Importo non valido.');
+      return;
+    }
+    if (!daId || !aId || !meseImputazione) {
+      setErroreVersamento('Indica chi versa, chi riceve e il mese di imputazione.');
+      return;
+    }
+    try {
+      await onRegistraVersamento({
+        data: dataVersamento || todayIso(),
+        mese: meseImputazione,
+        importo: parsed.value,
+        da: daId,
+        a: aId,
+      });
+    } catch (err) {
+      setErroreVersamento(err instanceof Error ? err.message : 'Versamento non registrato.');
+    }
+  }
+
+  async function handleElimina(id: string) {
+    setErroreVersamento(null);
+    try {
+      await onEliminaVersamento(id);
+      setEliminaId(null);
+    } catch (err) {
+      setErroreVersamento(err instanceof Error ? err.message : 'Impossibile eliminare il versamento.');
     }
   }
 
@@ -102,7 +186,17 @@ export function RiepilogoView({
               Conguaglio di {formatMonthLabel(situazione.mese)}
             </p>
 
-            {hasConguaglio ? (
+            {situazione.mese_prima_avvio ? (
+              <div className="space-y-1">
+                <p className="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-slate-900 dark:text-white">
+                  Mese precedente all&apos;avvio del conguaglio
+                </p>
+                <p className="text-sm text-slate-600 dark:text-slate-400">
+                  Il conguaglio parte da {formatMonthLabel(situazione.conguaglio_dal ?? situazione.mese)}.
+                  Movimenti, conto economico, fondo cassa e riserva restano visibili.
+                </p>
+              </div>
+            ) : hasConguaglio ? (
               <div className="space-y-1">
                 <p className="text-lg sm:text-xl font-medium text-slate-700 dark:text-slate-200">
                   <span className="font-semibold text-slate-900 dark:text-white">
@@ -111,19 +205,28 @@ export function RiepilogoView({
                   versa a{' '}
                   <span className="font-semibold text-slate-900 dark:text-white">
                     {situazione.creditore_nome}
+                  </span>{' '}
+                  <span className="font-semibold text-slate-900 dark:text-white tabular-nums">
+                    {formatCurrency(situazione.residuo_importo)}
                   </span>
                 </p>
                 <p className="font-display text-4xl sm:text-5xl font-semibold tracking-tight text-slate-900 dark:text-white tabular-nums">
-                  {formatCurrency(situazione.conguaglio_totale_importo)}
+                  {formatCurrency(situazione.residuo_importo)}
+                </p>
+                <p className="text-sm text-slate-600 dark:text-slate-400 tabular-nums">
+                  Versati finora: {formatCurrency(situazione.versato_finora)} di{' '}
+                  {formatCurrency(situazione.dovuto_mese)}. Restano{' '}
+                  {formatCurrency(situazione.resta)}.
                 </p>
               </div>
             ) : (
               <div className="space-y-1">
                 <p className="font-display text-3xl sm:text-4xl font-semibold tracking-tight text-slate-900 dark:text-white">
-                  Pari
+                  In pari
                 </p>
                 <p className="text-sm text-slate-600 dark:text-slate-400 tabular-nums">
-                  Nessun conguaglio da versare ({formatCurrency(0)}).
+                  Versati finora: {formatCurrency(situazione.versato_finora)} di{' '}
+                  {formatCurrency(situazione.dovuto_mese)}. Restano {formatCurrency(0)}.
                 </p>
               </div>
             )}
@@ -136,25 +239,18 @@ export function RiepilogoView({
                   <span className="font-medium text-slate-800 dark:text-slate-200">
                     {formatMonthLabel(situazione.mese_precedente)}
                   </span>{' '}
-                  non versato:{' '}
-                  <span className="font-mono font-medium text-amber-700 dark:text-amber-400">
-                    {formatCurrency(situazione.riporto_importo)}
-                  </span>
                   {situazione.riporto_debitore_nome && situazione.riporto_creditore_nome
-                    ? ` (${situazione.riporto_debitore_nome} → ${situazione.riporto_creditore_nome})`
-                    : ''}
+                    ? `: ${situazione.riporto_debitore_nome} versa a ${situazione.riporto_creditore_nome} ${formatCurrency(situazione.riporto_importo)}`
+                    : `: ${formatCurrency(situazione.riporto_importo)}`}
                 </p>
               )}
 
               {hasRiporto && situazione.delta_mese_importo > 0 && (
                 <p className="tabular-nums">
                   Quota del solo mese corrente:{' '}
-                  <span className="font-mono font-medium text-slate-800 dark:text-slate-200">
-                    {formatCurrency(situazione.delta_mese_importo)}
-                  </span>
                   {situazione.delta_mese_debitore_nome && situazione.delta_mese_creditore_nome
-                    ? ` (${situazione.delta_mese_debitore_nome} → ${situazione.delta_mese_creditore_nome})`
-                    : ''}
+                    ? `${situazione.delta_mese_debitore_nome} versa a ${situazione.delta_mese_creditore_nome} ${formatCurrency(situazione.delta_mese_importo)}`
+                    : formatCurrency(situazione.delta_mese_importo)}
                 </p>
               )}
 
@@ -163,116 +259,172 @@ export function RiepilogoView({
               )}
             </div>
           </div>
+        </div>
 
-          {/* Azione chiusura / stato versamento */}
-          <div className="shrink-0 flex flex-col items-stretch sm:items-start lg:items-end gap-3">
-            {situazione.versato_il ? (
-              <div className="space-y-2.5 w-full sm:w-auto lg:text-right">
-                <div className="inline-flex items-center gap-2 text-sm font-medium text-emerald-700 dark:text-emerald-400">
-                  <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
-                  <span>Versato il {formatDateIT(situazione.versato_il)}</span>
-                </div>
+        {situazione.conguaglio_attivo && (
+          <div className="mt-6 pt-6 border-t border-slate-200 dark:border-slate-800 space-y-4">
+            {situazione.in_pari && (
+              <p className="inline-flex items-center gap-2 text-sm font-medium text-emerald-700 dark:text-emerald-400">
+                <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>In pari</span>
+              </p>
+            )}
 
-                {!confirmUndo ? (
-                  <div>
-                    <button
-                      type="button"
-                      disabled={busyAction}
-                      onClick={() => {
-                        setUndoError(null);
-                        setConfirmUndo(true);
-                      }}
-                      className="min-h-[44px] px-4 rounded-xl border border-slate-300 dark:border-slate-700 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 dark:focus-visible:ring-teal-400 cursor-pointer disabled:opacity-60"
-                    >
-                      <RotateCcw className="w-4 h-4" aria-hidden="true" />
-                      <span>Annulla versamento</span>
-                    </button>
-                  </div>
-                ) : (
-                  <div className="flex flex-wrap items-center gap-2 lg:justify-end">
-                    <span className="text-xs text-slate-600 dark:text-slate-400">
-                      Confermi?
-                    </span>
-                    <button
-                      type="button"
-                      disabled={busyAction}
-                      onClick={handleConfirmUndo}
-                      className="min-h-[40px] px-3.5 rounded-lg bg-rose-700 hover:bg-rose-800 text-white text-xs font-semibold transition-colors whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 cursor-pointer disabled:opacity-60"
-                    >
-                      {busyAction ? 'Salvataggio…' : 'Sì, annulla'}
-                    </button>
-                    <button
-                      type="button"
-                      disabled={busyAction}
-                      onClick={() => setConfirmUndo(false)}
-                      className="min-h-[40px] px-3 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 cursor-pointer"
-                    >
-                      No
-                    </button>
-                  </div>
-                )}
-                {undoError && (
-                  <p role="alert" className="text-xs text-rose-700 dark:text-rose-400 leading-snug">
-                    {undoError}
-                  </p>
-                )}
-              </div>
-            ) : !showDatePicker ? (
-              <div className="flex flex-wrap items-center gap-2.5">
-                <button
-                  type="button"
-                  disabled={busyAction}
-                  onClick={() => {
-                    setDataVersamento(todayIso());
-                    setShowDatePicker(true);
-                  }}
-                  className="min-h-[48px] px-5 rounded-xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-400 dark:hover:bg-teal-300 text-white dark:text-teal-950 font-semibold text-sm transition-colors whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-teal-600 dark:focus-visible:ring-teal-400 dark:focus-visible:ring-offset-slate-900 cursor-pointer disabled:opacity-60"
-                >
-                  Segna come versato
-                </button>
-              </div>
-            ) : (
-              <form
-                onSubmit={handleConfirmVersato}
-                className="flex flex-col sm:flex-row sm:items-end gap-2.5 w-full sm:w-auto"
-              >
+            {hasConguaglio && (
+              <form onSubmit={handleRegistra} className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1">
-                  <label
-                    htmlFor="data-versamento-input"
-                    className="block text-xs font-medium text-slate-600 dark:text-slate-300"
-                  >
-                    Data versamento
+                  <label htmlFor="versamento-data" className="block text-xs font-medium text-slate-600 dark:text-slate-300">
+                    Data
                   </label>
                   <input
-                    id="data-versamento-input"
+                    id="versamento-data"
                     type="date"
                     required
                     value={dataVersamento}
                     onChange={(e) => setDataVersamento(e.target.value)}
-                    className="min-h-[44px] rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm text-slate-900 dark:text-slate-100 tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 dark:focus-visible:ring-teal-400"
+                    className="w-full min-h-[44px] rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600"
                   />
                 </div>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="submit"
-                    disabled={busyAction}
-                    className="min-h-[44px] px-4 rounded-xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-400 dark:hover:bg-teal-300 text-white dark:text-teal-950 font-semibold text-sm whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 cursor-pointer disabled:opacity-60"
+                <div className="space-y-1">
+                  <label htmlFor="versamento-importo" className="block text-xs font-medium text-slate-600 dark:text-slate-300">
+                    Importo
+                  </label>
+                  <input
+                    id="versamento-importo"
+                    type="text"
+                    inputMode="decimal"
+                    required
+                    value={importoVersamento}
+                    onChange={(e) => setImportoVersamento(e.target.value)}
+                    className="w-full min-h-[44px] rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label htmlFor="versamento-da" className="block text-xs font-medium text-slate-600 dark:text-slate-300">
+                    Chi versa
+                  </label>
+                  <select
+                    id="versamento-da"
+                    value={daId}
+                    onChange={(e) => void aggiornaImputazione(e.target.value)}
+                    className="w-full min-h-[44px] rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600"
                   >
-                    {busyAction ? 'Salvataggio…' : 'Conferma'}
-                  </button>
+                    {membri.map((m) => (
+                      <option key={m.user_id} value={m.user_id}>
+                        {m.nome}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="space-y-1">
+                  <label htmlFor="versamento-a" className="block text-xs font-medium text-slate-600 dark:text-slate-300">
+                    Chi riceve
+                  </label>
+                  <select
+                    id="versamento-a"
+                    value={aId}
+                    onChange={(e) => setAId(e.target.value)}
+                    className="w-full min-h-[44px] rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600"
+                  >
+                    {membri.map((m) => (
+                      <option key={m.user_id} value={m.user_id}>
+                        {m.nome}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="space-y-1 sm:col-span-2">
+                  <label htmlFor="versamento-mese" className="block text-xs font-medium text-slate-600 dark:text-slate-300">
+                    Mese di imputazione
+                  </label>
+                  <select
+                    id="versamento-mese"
+                    required
+                    value={meseImputazione}
+                    onChange={(e) => setMeseImputazione(e.target.value)}
+                    className="w-full min-h-[44px] rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600"
+                  >
+                    {mesiImputazione.map((mese) => (
+                      <option key={mese} value={mese}>
+                        {formatMonthLabel(mese)}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="sm:col-span-2 flex flex-wrap gap-2">
                   <button
                     type="button"
                     disabled={busyAction}
-                    onClick={() => setShowDatePicker(false)}
-                    className="min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-slate-700 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 cursor-pointer"
+                    onClick={() => void handleVersaTutto()}
+                    className="min-h-[44px] px-4 rounded-xl border border-slate-300 dark:border-slate-700 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer disabled:opacity-60"
                   >
-                    Annulla
+                    Versa tutto il residuo
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={busyAction}
+                    className="min-h-[44px] px-4 rounded-xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-400 dark:hover:bg-teal-300 text-white dark:text-teal-950 font-semibold text-sm cursor-pointer disabled:opacity-60"
+                  >
+                    {busyAction ? 'Salvataggio…' : 'Registra versamento'}
                   </button>
                 </div>
               </form>
             )}
+
+            {erroreVersamento && (
+              <p role="alert" className="text-sm text-rose-700 dark:text-rose-400 leading-snug">
+                {erroreVersamento}
+              </p>
+            )}
+
+            {situazione.versamenti.length > 0 && (
+              <div className="space-y-2">
+                <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                  Versamenti del mese
+                </h3>
+                <ul className="divide-y divide-slate-100 dark:divide-slate-800">
+                  {situazione.versamenti.map((v) => (
+                    <li key={v.id} className="py-2.5 flex flex-wrap items-center justify-between gap-2 text-sm">
+                      <span className="tabular-nums text-slate-700 dark:text-slate-300">
+                        {formatDateIT(v.data)} · {formatCurrency(v.importo)} · {v.da_nome} → {v.a_nome}
+                      </span>
+                      {eliminaId === v.id ? (
+                        <span className="flex items-center gap-2">
+                          <span className="text-xs text-slate-600 dark:text-slate-400">Confermi?</span>
+                          <button
+                            type="button"
+                            disabled={busyAction}
+                            onClick={() => void handleElimina(v.id)}
+                            className="min-h-[36px] px-3 rounded-lg bg-rose-700 text-white text-xs font-semibold cursor-pointer disabled:opacity-60"
+                          >
+                            Sì, elimina
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setEliminaId(null)}
+                            className="min-h-[36px] px-3 rounded-lg border border-slate-300 dark:border-slate-700 text-xs cursor-pointer"
+                          >
+                            No
+                          </button>
+                        </span>
+                      ) : (
+                        <button
+                          type="button"
+                          disabled={busyAction}
+                          onClick={() => setEliminaId(v.id)}
+                          className="min-h-[36px] px-3 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-medium inline-flex items-center gap-1 cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                          Elimina
+                        </button>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
           </div>
-        </div>
+        )}
       </section>
 
       {/* Sintesi di cassa del mese */}

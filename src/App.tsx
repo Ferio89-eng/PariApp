@@ -11,16 +11,16 @@ import {
 import { isSupabaseConfigured } from './config.js';
 import { supabase } from './lib/supabase';
 import {
-  annullaVersato,
   AppError,
   createMovimento,
   deleteMovimento,
+  eliminaVersamento,
   fetchFondi,
   fetchMembri,
   fetchMovimentiMese,
   fetchSituazioneMese,
   impostaRiservaIniziale,
-  segnaVersato,
+  registraVersamento,
   signOut,
   translateError,
   updateMovimento,
@@ -33,6 +33,7 @@ import type {
   Movimento,
   MovimentoInput,
   SituazioneMese,
+  VersamentoInput,
 } from './types/finance';
 import { LoginView } from './components/LoginView';
 import { MonthSelector } from './components/MonthSelector';
@@ -251,31 +252,33 @@ export default function App() {
     }
   }
 
-  async function handleSegnaVersato(dataVersamento: string) {
+  async function handleRegistraVersamento(input: Omit<VersamentoInput, 'fondo_id'>) {
     if (!activeFondoId) return;
     setBusyAction(true);
     try {
-      await segnaVersato(activeFondoId, selectedMonth, dataVersamento);
+      await registraVersamento({ ...input, fondo_id: activeFondoId });
       const updated = await fetchSituazioneMese(activeFondoId, selectedMonth);
       setSituazione(updated);
-      showToast('Conguaglio segnato come versato. Mese successivo aggiornato.');
+      showToast('Versamento registrato.');
     } catch (err) {
-      showToast(translateError(err, 'Impossibile aggiornare il versamento.').message, 'err');
+      const appErr = translateError(err, 'Impossibile registrare il versamento.');
+      showToast(appErr.message, 'err');
+      throw appErr;
     } finally {
       setBusyAction(false);
     }
   }
 
-  async function handleAnnullaVersato() {
+  async function handleEliminaVersamento(id: string) {
     if (!activeFondoId) return;
     setBusyAction(true);
     try {
-      await annullaVersato(activeFondoId, selectedMonth);
+      await eliminaVersamento(id);
       const updated = await fetchSituazioneMese(activeFondoId, selectedMonth);
       setSituazione(updated);
-      showToast('Versamento annullato.');
+      showToast('Versamento eliminato. Il residuo è stato ripristinato.');
     } catch (err) {
-      const appErr = translateError(err, 'Impossibile annullare il versamento.');
+      const appErr = translateError(err, 'Impossibile eliminare il versamento.');
       showToast(appErr.message, 'err');
       throw appErr;
     } finally {
@@ -535,8 +538,9 @@ export default function App() {
             {activeTab === 'riepilogo' && situazioneDelMese && (
               <RiepilogoView
                 situazione={situazioneDelMese}
-                onSegnaVersato={handleSegnaVersato}
-                onAnnullaVersato={handleAnnullaVersato}
+                membri={membri}
+                onRegistraVersamento={handleRegistraVersamento}
+                onEliminaVersamento={handleEliminaVersamento}
                 onImpostaRiserva={handleImpostaRiserva}
                 onOpenNewMovimento={openNewMovimento}
                 onGoToMovimenti={() => setActiveTab('movimenti')}

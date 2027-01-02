@@ -42,17 +42,18 @@ export function GuidaView() {
             mese prima.
           </li>
           <li>
-            Quando il conguaglio è stato pagato, usa Segna come versato e indica la data.
+            Quando paghi, anche in più rate, registra il versamento dal Riepilogo e indica data, importo e mese.
           </li>
           <li>In Bilancio controlli conto economico e stato patrimoniale dello stesso mese.</li>
         </ol>
         <Esempio>
           <p>
-            Scegli gennaio come mese di competenza. In Movimenti registri una spesa di 80,01 €,
-            pagata dalla prima persona supponiamo il 3 gennaio. In Riepilogo leggi che la seconda
-            persona deve versare 37,50 € alla prima, compreso il riporto del mese precedente.
-            Quando il pagamento è fatto, lo segni come versato con la data del versamento,
-            supponiamo il 5 febbraio. In Bilancio controlli i prospetti di gennaio.
+            Scegli gennaio come mese di competenza. In Movimenti registri le spese di 80,01 € e
+            20,00 €, l&apos;entrata di 10,00 € ricevuta dalla prima persona e il contributo di
+            15,00 €. In Riepilogo leggi che la seconda persona versa alla prima 37,50 €, compreso
+            il riporto di 12,50 € del mese precedente. Quando il pagamento è fatto, registri il
+            versamento con la data, supponiamo il 5 febbraio. In Bilancio controlli i
+            prospetti di gennaio.
           </p>
         </Esempio>
       </section>
@@ -71,8 +72,8 @@ export function GuidaView() {
           <div>
             <dt className="font-semibold text-slate-900 dark:text-slate-100">Entrata</dt>
             <dd className="text-slate-700 dark:text-slate-300">
-              Un incasso del fondo, per esempio un assegno o un regalo. Aumenta il fondo cassa e
-              riduce la spesa da dividere.
+              Un incasso della persona che l&apos;ha ricevuto, per esempio un assegno o un regalo.
+              Riduce la spesa da dividere e il netto di quella persona, e aumenta il fondo cassa.
             </dd>
           </div>
           <div>
@@ -86,9 +87,10 @@ export function GuidaView() {
         <Esempio>
           <p>
             La spesa di 80,01 € riduce il fondo cassa di 80,01 € ed entra nella divisione a metà.
-            L&apos;entrata di 10,00 € aumenta il fondo cassa di 10,00 € e toglie 10,00 € dalla spesa
-            da dividere. Il contributo di 15,00 € aumenta il fondo cassa di 15,00 € e lascia
-            invariata la quota da dividere.
+            L&apos;entrata di 10,00 €, ricevuta dalla prima persona, riduce di 10,00 € la spesa da
+            dividere e il netto della prima persona, e aumenta il fondo cassa di 10,00 €. Il
+            contributo di 15,00 € aumenta il fondo cassa di 15,00 € e lascia invariata la quota da
+            dividere.
           </p>
         </Esempio>
         <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
@@ -122,13 +124,14 @@ export function GuidaView() {
             </p>
           </Esempio>
           <p>
-            L&apos;entrata è un incasso personale e si sottrae dalle spese. Il contributo è un
-            versamento di appianamento verso il fondo: aumenta il
-            fondo cassa e lascia invariata la spesa da dividere. I contributi restano fuori dalla
-            divisione della spesa netta, che si divide tra le due persone. La quota della prima
-            persona si arrotonda al centesimo; la quota della seconda è ciò che resta, così le due
-            quote sommate coincidono sempre con la spesa netta e non si perde né si crea un
-            centesimo.
+            L&apos;entrata è un incasso della persona che l&apos;ha ricevuto e si sottrae dalle
+            spese: riduce la spesa netta da dividere e il netto di quella persona. Il contributo è
+            un versamento di appianamento verso il fondo: aumenta il fondo cassa e lascia
+            invariata la spesa da dividere. I contributi restano fuori dalla divisione della spesa
+            netta, che si divide tra le due persone. La prima persona è quella il cui nome viene
+            prima in ordine alfabetico. La quota della prima persona si arrotonda al centesimo; la
+            quota della seconda è ciò che resta, così le due quote sommate coincidono sempre con
+            la spesa netta e non si perde né si crea un centesimo.
           </p>
           <Esempio>
             <p>
@@ -176,53 +179,57 @@ export function GuidaView() {
         </h2>
         <div className="space-y-3 text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
           <p>
-            Se il mese precedente non è stato segnato come versato, il suo conguaglio si riporta
-            nel mese corrente. Il conguaglio da pagare è quindi il saldo del mese più il riporto.
+            Il conguaglio parte da una data di avvio, il primo giorno di un mese. I mesi
+            precedenti restano visibili nei movimenti, nel conto economico, nel fondo cassa e
+            nella riserva, ma non hanno conguaglio, riporto, credito né debito. Nel Riepilogo
+            compare la riga «Mese precedente all&apos;avvio del conguaglio».
+          </p>
+          <Esempio>
+            <p>
+              Se l&apos;avvio è il 1° settembre, luglio e agosto non producono riporto. Il
+              conguaglio di settembre parte dal solo saldo di settembre.
+            </p>
+          </Esempio>
+          <p>
+            Il residuo di un mese è la somma dei saldi dall&apos;avvio fino a quel mese, meno i
+            versamenti imputati fino a quel mese. Il riporto del mese è il residuo del mese
+            precedente, calcolato a oggi. Il conguaglio da versare è il saldo del mese più il
+            riporto, meno i versamenti già imputati a quel mese. Nel Riepilogo il verso si legge
+            con una frase, per esempio «Marina versa a Gabriele 140,61 €».
           </p>
           <p className="font-mono text-slate-900 dark:text-slate-100 tabular-nums">
-            Conguaglio da versare = saldo del mese + riporto
+            Conguaglio da versare = saldo del mese + riporto − versamenti del mese
           </p>
           <Esempio>
             <p>
-              Il mese precedente non è versato e la seconda persona doveva ancora versare 12,50 €
-              alla prima: il riporto è 12,50 €. Conguaglio da versare = 25,00 € + 12,50 € = 37,50
-              €. La seconda persona versa 37,50 € alla prima.
+              Ottobre ha saldo −3,09 €: Gabriele deve versare a Marina 3,09 €. Novembre ha saldo
+              +143,70 € e riporto −3,09 €. Conguaglio da versare = 143,70 € + (−3,09 €) = 140,61 €.
+              Marina versa a Gabriele 140,61 €.
             </p>
           </Esempio>
           <p>
-            Se il mese precedente risulta conguagliato, il riporto è zero e resta solo il saldo del mese
-            corrente. Se il conguaglio è zero, le due persone sono in pari.
+            Un versamento può essere parziale. Il Riepilogo mostra quanto è stato versato, quanto
+            era dovuto e quanto resta. Il mese è in pari quando il residuo è zero. Il mese di
+            imputazione proposto è il più vecchio con residuo diverso da zero il cui debitore è
+            chi versa. Si può cambiare a mano. L&apos;importo non può superare il residuo di quel
+            mese, e deve versare chi in quel mese è debitore.
           </p>
           <Esempio>
             <p>
-              Se il mese precedente è già versato, il riporto è 0,00 € e il conguaglio resta 25,00
-              €. Se anche il saldo del mese è 0,00 €, il conguaglio è 0,00 € e le due persone sono
-              in pari.
+              A novembre restano 140,61 € da Marina a Gabriele. Marina versa 100,00 €: restano
+              40,61 €. Poi versa 40,61 € e il mese è in pari. Un versamento di 40,62 € viene
+              rifiutato, e anche un versamento di Gabriele verso Marina, perché il verso è
+              sbagliato. Se elimini un versamento, il residuo torna quello di prima.
             </p>
           </Esempio>
           <p>
-            Segna come versato registra la data del pagamento del conguaglio. Da quel momento il conguaglio di
-            quel mese non si riporta più al mese dopo, e la riserva iniziale del mese successivo
-            diventa il fondo cassa del mese appena chiuso.
+            Il versamento è un passaggio di denaro tra le due persone. Non modifica il fondo
+            cassa, la riserva, i ricavi, i costi né l&apos;utile di nessun mese.
           </p>
           <Esempio>
             <p>
-              Con fondo cassa di gennaio pari a 124,99 €, dopo Segna come versato la riserva
-              iniziale di febbraio diventa 124,99 €. I 37,50 € di gennaio non si riportano più a
-              febbraio.
-            </p>
-          </Esempio>
-          <p>
-            Annulla versamento ripristina la riserva che il mese successivo aveva prima del
-            versamento. Se il mese successivo è già stato versato, l&apos;annullo
-            si ferma: prima va annullato il versamento del mese successivo.
-          </p>
-          <Esempio>
-            <p>
-              Prima del versamento di gennaio, febbraio aveva una riserva di 100,00 €. Il
-              versamento l&apos;ha portata a 124,99 €. Annulla versamento riporta la riserva di
-              febbraio a 100,00 €. Se febbraio è già versato, l&apos;annullo di gennaio si ferma
-              finché non annulli anche febbraio.
+              Anche dopo un versamento di 100,00 €, il fondo cassa di novembre resta quello
+              calcolato da riserva, entrate, contributi e spese.
             </p>
           </Esempio>
         </div>
@@ -234,9 +241,10 @@ export function GuidaView() {
         </h2>
         <div className="space-y-3 text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
           <p>
-            La riserva iniziale è il denaro del fondo all&apos;inizio del mese. Nel primo mese si
-            imposta a mano. Nei mesi successivi, all&apos;apertura, parte dal fondo cassa del mese
-            precedente.
+            La riserva iniziale è il denaro del fondo all&apos;inizio del mese. Si fissa una sola
+            volta, quando il mese si apre. Nel primo mese si imposta a mano. Nei mesi successivi è
+            il fondo cassa di chiusura del mese precedente, anche se il residuo di quel mese non è
+            ancora a zero.
           </p>
           <Esempio>
             <p>
@@ -319,14 +327,32 @@ export function GuidaView() {
             </p>
           </Esempio>
           <p>
-            Il credito e il debito hanno lo stesso importo del conguaglio: sono i due lati dello
-            stesso saldo tra le due persone. Se attività e passività più netto coincidono, il
-            bilancio è in pareggio.
+            Credito e debito dello stato patrimoniale sono il residuo a fine mese: contano solo i
+            versamenti con data entro l&apos;ultimo giorno del mese e con mese di imputazione fino
+            a quel mese. Così un bilancio passato mostra la situazione di quel momento e non
+            cambia se il versamento avviene dopo. Il Riepilogo invece mostra il residuo di oggi.
+            Il credito è verso chi deve versare, il debito è verso chi deve ricevere, con lo
+            stesso importo. Se il residuo a fine mese è zero, le due righe non compaiono.
           </p>
           <Esempio>
             <p>
-              Credito e debito sono entrambi 37,50 €. Attività 162,49 € e passività più netto
-              162,49 € coincidono: il bilancio è in pareggio.
+              A novembre il residuo è 140,61 €. Se i versamenti sono datati gennaio, lo stato
+              patrimoniale di novembre mostra ancora credito e debito di 140,61 €. Se invece
+              100,00 € risultano versati il 20 novembre, credito e debito di novembre scendono a
+              40,61 €. Il fondo cassa resta lo stesso.
+            </p>
+          </Esempio>
+          <p>
+            Il fondo cassa è, per definizione, la riserva
+            iniziale più l&apos;utile, quindi attività e passività più netto coincidono sempre.
+            Il controllo utile è un altro: la riserva salvata di ogni mese va confrontata con il
+            fondo cassa di chiusura del mese precedente. Se i due valori differiscono, il
+            Riepilogo lo segnala.
+          </p>
+          <Esempio>
+            <p>
+              Credito e debito sono entrambi 37,50 €. Se la riserva salvata di febbraio è 100,00 €
+              e il fondo cassa di gennaio è 124,99 €, il Riepilogo segnala la differenza.
             </p>
           </Esempio>
         </div>

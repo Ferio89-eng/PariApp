@@ -1,4 +1,4 @@
-import { CheckCircle2, AlertTriangle } from 'lucide-react';
+import { AlertTriangle } from 'lucide-react';
 import type { SituazioneMese } from '../types/finance';
 import { formatCurrency, formatMonthLabel } from '../lib/format';
 
@@ -9,8 +9,6 @@ interface BilancioViewProps {
 export function BilancioView({ situazione }: BilancioViewProps) {
   const ce = situazione.conto_economico;
   const sp = situazione.stato_patrimoniale;
-  const differenza = Math.round((sp.totale_attivita - sp.totale_passivita_e_netto) * 100) / 100;
-
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -119,7 +117,7 @@ export function BilancioView({ situazione }: BilancioViewProps) {
                 Stato patrimoniale
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Attività uguali a passività più patrimonio netto (include il riporto)
+                Situazione a fine mese: credito e debito seguono il residuo di quella data
               </p>
             </header>
 
@@ -135,12 +133,14 @@ export function BilancioView({ situazione }: BilancioViewProps) {
                       {formatCurrency(sp.fondo_cassa)}
                     </dd>
                   </div>
-                  <div className="py-2.5 flex items-baseline justify-between gap-4">
-                    <dt className="text-slate-700 dark:text-slate-300">{sp.credito_etichetta}</dt>
-                    <dd className="font-mono tabular-nums text-slate-900 dark:text-slate-100">
-                      {formatCurrency(sp.crediti)}
-                    </dd>
-                  </div>
+                  {sp.crediti !== 0 && (
+                    <div className="py-2.5 flex items-baseline justify-between gap-4">
+                      <dt className="text-slate-700 dark:text-slate-300">{sp.credito_etichetta}</dt>
+                      <dd className="font-mono tabular-nums text-slate-900 dark:text-slate-100">
+                        {formatCurrency(sp.crediti)}
+                      </dd>
+                    </div>
+                  )}
                   <div className="py-2.5 flex items-baseline justify-between gap-4 font-semibold">
                     <dt className="text-slate-900 dark:text-slate-100">Totale attività</dt>
                     <dd className="font-mono tabular-nums text-slate-900 dark:text-white">
@@ -155,12 +155,14 @@ export function BilancioView({ situazione }: BilancioViewProps) {
                   Passività e netto
                 </p>
                 <dl className="divide-y divide-slate-100 dark:divide-slate-800/80 text-sm">
-                  <div className="py-2.5 flex items-baseline justify-between gap-4">
-                    <dt className="text-slate-700 dark:text-slate-300">{sp.debito_etichetta}</dt>
-                    <dd className="font-mono tabular-nums text-slate-900 dark:text-slate-100">
-                      {formatCurrency(sp.debiti)}
-                    </dd>
-                  </div>
+                  {sp.debiti !== 0 && (
+                    <div className="py-2.5 flex items-baseline justify-between gap-4">
+                      <dt className="text-slate-700 dark:text-slate-300">{sp.debito_etichetta}</dt>
+                      <dd className="font-mono tabular-nums text-slate-900 dark:text-slate-100">
+                        {formatCurrency(sp.debiti)}
+                      </dd>
+                    </div>
+                  )}
                   <div className="py-2.5 flex items-baseline justify-between gap-4">
                     <dt className="text-slate-700 dark:text-slate-300">Riserva iniziale</dt>
                     <dd className="font-mono tabular-nums text-slate-900 dark:text-slate-100">
@@ -186,32 +188,19 @@ export function BilancioView({ situazione }: BilancioViewProps) {
             </div>
           </div>
 
-          <div className="mt-6 pt-4 border-t border-slate-300 dark:border-slate-700 flex items-center gap-2 text-sm">
-            {sp.quadra ? (
-              <>
-                <CheckCircle2
-                  className="w-4 h-4 text-emerald-700 dark:text-emerald-400 shrink-0"
-                  aria-hidden="true"
-                />
-                <span className="font-medium text-emerald-700 dark:text-emerald-400">
-                  Bilancio in pareggio
-                </span>
-                <span className="text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums ml-auto">
-                  scarto {formatCurrency(0)}
-                </span>
-              </>
-            ) : (
-              <>
-                <AlertTriangle
-                  className="w-4 h-4 text-rose-700 dark:text-rose-400 shrink-0"
-                  aria-hidden="true"
-                />
-                <span className="font-medium text-rose-700 dark:text-rose-400">
-                  Attenzione: scarto di {formatCurrency(differenza)}
-                </span>
-              </>
-            )}
-          </div>
+          {situazione.riserva_divergente && situazione.riserva_attesa !== null && (
+            <div className="mt-6 pt-4 border-t border-slate-300 dark:border-slate-700 flex items-start gap-2 text-sm">
+              <AlertTriangle
+                className="w-4 h-4 text-amber-700 dark:text-amber-400 shrink-0 mt-0.5"
+                aria-hidden="true"
+              />
+              <p className="text-amber-800 dark:text-amber-300 leading-snug">
+                La riserva salvata differisce dal fondo cassa del mese precedente (
+                {formatCurrency(situazione.riserva_attesa)}). Il Riepilogo permette di ricalcolarla
+                dopo una conferma.
+              </p>
+            </div>
+          )}
         </section>
       </div>
     </div>
